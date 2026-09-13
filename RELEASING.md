@@ -43,7 +43,7 @@ bzw. installiert es automatisch (`AUTOMATIC_UPDATES=true`).
 Auto-Update funktioniert nur für **bereits installierte** Plugins. Die allererste
 Installation läuft weiterhin klassisch über eine hochgeladene ZIP-Datei in der
 LoxBerry Plugin-Verwaltung (z.B. das aktuell gebaute `ondilo2loxone_v0.1.1.zip`,
-oder alternativ direkt der `https://github.com/fuul1984/ondilo2loxone/archive/refs/heads/master.zip`-Link
+oder alternativ direkt der `https://github.com/fuul1984/ondilo2loxone/archive/refs/heads/main.zip`-Link
 sobald das Repo öffentlich ist).
 
 ## Identität nicht ändern
