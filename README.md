@@ -15,9 +15,15 @@ dem der Miniserver erkennen kann, ob die Verbindung zu Ondilo aktuell steht.
   den Einstellungen.
 - **Pro Sensor konfigurierbar:** eigenes UDP-Nachrichtenformat, ein-/
   ausschaltbar, mit klar sichtbarem Aktiv/Inaktiv-Status.
-- **Plausibilitätsprüfung:** pro Sensortyp einstellbarer Min/Max-Bereich;
-  Werte außerhalb werden als ungültig (`-9999`) markiert statt ungeprüft
-  weitergereicht.
+- **Plausibilitätsprüfung mit konfigurierbarem Ersatzwert:** pro
+  Sensortyp einstellbarer Min/Max-Bereich; Werte außerhalb (oder fehlende/
+  veraltete Werte) werden nicht ungeprüft weitergereicht, sondern durch
+  einen **pro Sensor einstellbaren Ersatzwert** ersetzt. Der Standard liegt
+  bewusst knapp außerhalb des sinnvollen Bereichs (z. B. `-1`, bei RSSI
+  `-101`) statt bei einem Extremwert wie `-9999`, damit Statistik-
+  Diagramme in Loxone nicht gestaucht werden. Tipp: die Wertevalidierung
+  am Loxone-Eingang auf den erwarteten Bereich setzen – dann wird der
+  Ersatzwert dort verworfen und der letzte gültige Wert bleibt stehen.
 - **Aktualitäts-Prüfung ("Staleness"):** optional einstellbare Zeitspanne,
   nach der ein nicht mehr aktualisierter Ondilo-Messwert als veraltet gilt.
   Standardmäßig deaktiviert (`0` = aus), da Ondilos ICO Werte üblicherweise

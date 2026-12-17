@@ -157,7 +157,7 @@ print "<div class='o2l-row'><label>UDP-Port</label><input type='number' name='ud
 print "<div class='o2l-row'><label>Abfrageintervall (Minuten)</label><input type='number' name='interval' min='2' max='1440' value='" . html_escape($cfg->{INTERVAL} // '15') . "'></div>";
 print "<p><small class='hint'>Ondilo begrenzt Anfragen auf 30 pro Stunde und Nutzer - deshalb mindestens 2 Minuten.</small></p>";
 print "<div class='o2l-row'><label>Werte gueltig bis (Minuten)</label><input type='number' name='stale_minutes' min='0' value='" . html_escape($cfg->{STALE_MINUTES} // '90') . "'></div>";
-print "<p><small class='hint'>Auf dem Miniserver einen virtuellen UDP-Eingang auf diesem Port anlegen (Peripherie &rarr; Netzwerk-Geraete). Ist der letzte Messwert eines Sensors aelter als die eingestellte Anzahl Minuten (z.B. weil das ICO offline ist), wird -9999 statt des veralteten Werts gesendet. <strong>0 = Pruefung deaktiviert.</strong> Hinweis: Manche APIs (moeglicherweise auch Ondilo) aktualisieren den Zeitstempel eines Wertes nur, wenn er sich tatsaechlich veraendert hat - ein seit Tagen stabiler Wert (z.B. Batterie) koennte dann faelschlich als veraltet gelten. Beobachte dazu ein paar Tage lang die Spalte \"Zeitstempel\" in der Startseiten-Detailansicht: bleibt sie bei unveraenderten Werten stehen, solltest du diese Pruefung deaktivieren (0) oder den Schwellwert deutlich hochsetzen.</small></p>";
+print "<p><small class='hint'>Auf dem Miniserver einen virtuellen UDP-Eingang auf diesem Port anlegen (Peripherie &rarr; Netzwerk-Geraete). Ist der letzte Messwert eines Sensors aelter als die eingestellte Anzahl Minuten (z.B. weil das ICO offline ist), wird stattdessen der Ersatzwert des jeweiligen Sensors (siehe unten) statt des veralteten Werts gesendet. <strong>0 = Pruefung deaktiviert.</strong> Hinweis: Manche APIs (moeglicherweise auch Ondilo) aktualisieren den Zeitstempel eines Wertes nur, wenn er sich tatsaechlich veraendert hat - ein seit Tagen stabiler Wert (z.B. Batterie) koennte dann faelschlich als veraltet gelten. Beobachte dazu ein paar Tage lang die Spalte \"Zeitstempel\" in der Startseiten-Detailansicht: bleibt sie bei unveraenderten Werten stehen, solltest du diese Pruefung deaktivieren (0) oder den Schwellwert deutlich hochsetzen.</small></p>";
 print "</section>";
 
 print "<section class='o2l-card'><h2>Heartbeat</h2>";
@@ -169,7 +169,7 @@ print "<p><small class='hint'>Loxone Virtueller UDP-Eingang &ndash; Befehlserken
 print "</section>";
 
 print "<section class='o2l-card'><h2>Sensorwerte</h2>";
-print "<p><small class='hint'>Werte werden dynamisch von Ondilo abgefragt - was hier erscheint, richtet sich danach, was dein ICO tatsaechlich liefert (z.B. bei Salzwasser-Pools <em>salt</em> statt <em>tds</em>). Platzhalter in der UDP-Nachricht: %VALUE%, %TYPE%, %POOL%, %POOL_NAME%. Min/Max definieren den plausiblen Wertebereich - liegt ein Messwert ausserhalb (oder meldet Ondilo ihn als ungueltig), wird stattdessen -9999 gesendet. Leer lassen, um keine Pruefung durchzufuehren.</small></p>";
+print "<p><small class='hint'>Werte werden dynamisch von Ondilo abgefragt - was hier erscheint, richtet sich danach, was dein ICO tatsaechlich liefert (z.B. bei Salzwasser-Pools <em>salt</em> statt <em>tds</em>). Platzhalter in der UDP-Nachricht: %VALUE%, %TYPE%, %POOL%, %POOL_NAME%. Min/Max definieren den plausiblen Wertebereich - liegt ein Messwert ausserhalb (oder meldet Ondilo ihn als ungueltig), wird stattdessen der <strong>Ersatzwert</strong> gesendet. Min/Max leer lassen, um keine Pruefung durchzufuehren. Der Standard-Ersatzwert liegt bewusst knapp ausserhalb des sinnvollen Bereichs (z.B. -1 statt -9999), damit Statistik-Diagramme in Loxone nicht gestaucht werden. Tipp: Die Wertevalidierung am Loxone-Eingang auf den erwarteten Bereich setzen, dann wird der Ersatzwert dort verworfen und der letzte gueltige Wert bleibt stehen. Ersatzwert leer lassen = Standardwert.</small></p>";
 if ($live_error) {
     print "<p><small class='hint'>Live-Werte konnten gerade nicht abgerufen werden (" . html_escape($live_error) . "). Es werden die zuletzt bekannten Sensoren angezeigt.</small></p>";
 } elsif (!$connected || !$cfg->{POOL_ID}) {
@@ -207,6 +207,8 @@ for my $type (@sensor_types) {
     print "<input type='number' step='any' name='sensor_${type}_min' value='" . html_escape($min_val) . "' style='width:100px'>";
     print "<label style='min-width:auto;margin:0 8px'>Max</label>";
     print "<input type='number' step='any' name='sensor_${type}_max' value='" . html_escape($max_val) . "' style='width:100px'>";
+    print "<label style='min-width:auto;margin:0 8px'>Ersatzwert</label>";
+    print "<input type='number' step='any' name='sensor_${type}_invalid' value='" . html_escape(config::invalid_value($cfg, $type)) . "' style='width:100px'>";
     print "</div>";
     print "<p style='margin:6px 0 0'><small class='hint'>Loxone Virtueller UDP-Eingang &ndash; Befehlserkennung: <code>" . html_escape($lox_example) . "</code></small></p>";
     print "</div>";

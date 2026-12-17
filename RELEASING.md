@@ -10,22 +10,22 @@ Ablauf für ein neues Release, sobald das Repo auf GitHub liegt
 
 2. **`release.cfg` aktualisieren** (`ARCHIVEURL`/`INFOURL` auf das neue Tag zeigen lassen):
    ```
-   VERSION=0.1.2
-   ARCHIVEURL=https://github.com/fuul1984/ondilo2loxone/archive/refs/tags/v0.1.2.zip
-   INFOURL=https://github.com/fuul1984/ondilo2loxone/releases/tag/v0.1.2
+   VERSION=1.1.1
+   ARCHIVEURL=https://github.com/fuul1984/ondilo2loxone/archive/refs/tags/v1.1.1.zip
+   INFOURL=https://github.com/fuul1984/ondilo2loxone/releases/tag/v1.1.1
    ```
 
 3. **Committen und pushen:**
    ```bash
    git add -A
-   git commit -m "Release v0.1.2"
+   git commit -m "Release v1.1.1"
    git push
    ```
 
 4. **Tag setzen und pushen** (Tag-Name muss exakt zur `ARCHIVEURL` oben passen):
    ```bash
-   git tag v0.1.2
-   git push origin v0.1.2
+   git tag v1.1.1
+   git push origin v1.1.1
    ```
 
 5. **GitHub Release anlegen** (auf GitHub → Releases → "Draft a new release", das eben
@@ -42,7 +42,7 @@ bzw. installiert es automatisch (`AUTOMATIC_UPDATES=true`).
 
 Auto-Update funktioniert nur für **bereits installierte** Plugins. Die allererste
 Installation läuft weiterhin klassisch über eine hochgeladene ZIP-Datei in der
-LoxBerry Plugin-Verwaltung (z.B. das aktuell gebaute `ondilo2loxone_v0.1.1.zip`,
+LoxBerry Plugin-Verwaltung (z.B. das jeweils aktuell gebaute `ondilo2loxone_vX.Y.Z.zip`,
 oder alternativ direkt der `https://github.com/fuul1984/ondilo2loxone/archive/refs/heads/main.zip`-Link
 sobald das Repo öffentlich ist).
 

@@ -9,7 +9,7 @@ our @PLUGIN_CFG_CANDIDATES = (
 );
 
 # Fallback if plugin.cfg can't be found/read at all - keep in sync manually.
-our $FALLBACK_VERSION = '1.0.0';
+our $FALLBACK_VERSION = '1.1.0';
 
 sub plugin_version
 {

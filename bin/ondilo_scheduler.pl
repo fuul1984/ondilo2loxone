@@ -284,10 +284,11 @@ for my $m (@$measures) {
     next unless exists $values{$type};
 
     my $tmpl  = $cfg->{"SENSOR_${type}_MESSAGE"} // config::default_sensor_message($type);
-    # A stale reading (older than STALE_MINUTES) is sent as -9999 just like
-    # an implausible one - Ondilo itself only refreshes roughly hourly, so
-    # this only fires if the ICO has actually stopped reporting.
-    my $value = $stale{$type} ? -9999 : config::plausible_value($cfg, $type, $values{$type});
+    # A stale reading (older than STALE_MINUTES) is sent as the sensor's
+    # replacement value just like an implausible one - Ondilo itself only
+    # refreshes roughly hourly, so this only fires if the ICO has actually
+    # stopped reporting.
+    my $value = $stale{$type} ? config::invalid_value($cfg, $type) : config::plausible_value($cfg, $type, $values{$type});
     (my $msg = $tmpl) =~ s/%VALUE%/$value/g;
     $msg =~ s/%TYPE%/$type/g;
     $msg =~ s/%POOL%/$cfg->{POOL_ID}/g;

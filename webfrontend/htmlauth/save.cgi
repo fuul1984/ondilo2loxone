@@ -124,6 +124,17 @@ for my $type (config::sensor_types_from_config($cfg)) {
     } else {
         push @errors, "Plausibler Bereich fuer '$type' ist ungueltig (Min/Max muessen Zahlen sein, Min <= Max, oder beide leer lassen).";
     }
+
+    # Replacement value sent instead of an implausible/missing/stale reading.
+    # Empty -> fall back to the built-in default for this sensor type.
+    my $inv_raw = trim(scalar $cgi->param("sensor_${type}_invalid"));
+    if (!length($inv_raw)) {
+        $cfg->{"SENSOR_${type}_INVALID"} = '';
+    } elsif ($inv_raw =~ $is_num && length($inv_raw) <= 12) {
+        $cfg->{"SENSOR_${type}_INVALID"} = $inv_raw;
+    } else {
+        push @errors, "Ersatzwert fuer '$type' ist ungueltig (muss eine Zahl sein, oder leer lassen fuer den Standardwert).";
+    }
 }
 
 my $login_attempted = 0;

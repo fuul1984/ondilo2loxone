@@ -1,5 +1,17 @@
 # Changelog
 
+## v1.1.0
+- **Ersatzwerte pro Sensor konfigurierbar:** Für unplausible, fehlende oder
+  veraltete Messwerte wird nicht mehr fest `-9999` gesendet, sondern ein pro
+  Sensor in den Einstellungen einstellbarer Ersatzwert. Leer lassen =
+  Standardwert.
+- **Neue, weniger extreme Standardwerte:** `-1` (Temperatur, pH, ORP, Salz,
+  TDS, Batterie), `-101` (RSSI), `-1` für unbekannte Sensortypen. So werden
+  Loxone-Statistiken nicht mehr durch einen Ausreißer bei -9999 gestaucht.
+- **Hinweis zum Update:** Wer in Loxone bisher auf `-9999` filtert, muss
+  die Logik anpassen oder in den Einstellungen `-9999` als Ersatzwert
+  wieder eintragen.
+
 ## v1.0.0
 Erste als stabil markierte Version. Funktional identisch zu v0.1.2, kein
 Code geändert – lediglich Dokumentation (README/CHANGELOG) aufgeräumt und
@@ -37,8 +49,8 @@ bewährt hat.
 ## v0.0.13 – v0.0.15 – Plausibilität & Aktualität
 - Heartbeat-Status spiegelt jetzt die tatsächliche Ondilo-Konnektivität
   wider (0/1) statt eines festen Werts.
-- Pro Sensor konfigurierbarer Plausibilitätsbereich (Min/Max), `-9999` als
-  Sentinel für ungültige Werte.
+- Pro Sensor konfigurierbarer Plausibilitätsbereich (Min/Max), Sentinel `-9999` für
+  ungültige Werte (seit v1.1.0 konfigurierbar).
 - Aktualitäts-Prüfung ("Staleness") auf Basis von Ondilos `value_time`
   ergänzt, standardmäßig deaktiviert.
 

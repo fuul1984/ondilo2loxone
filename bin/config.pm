@@ -36,6 +36,32 @@ sub default_sensor_range
     return $r ? @$r : (undef, undef);
 }
 
+# Default replacement ("Ersatz") values per sensor type, sent instead of a
+# reading that is implausible, missing or stale. Deliberately NOT extreme
+# (the old fixed -9999 stretched every Loxone statistics graph): each value
+# sits just outside the physically sensible range of its sensor, so it is
+# still recognisable as "not a real measurement" (set the Loxone input's
+# value validation to the expected range and it gets rejected there) while
+# the graph axis barely changes. Editable per sensor in the settings page.
+our %DEFAULT_INVALID = (
+    temperature => -1,
+    ph          => -1,
+    orp         => -1,
+    salt        => -1,
+    tds         => -1,
+    battery     => -1,
+    rssi        => -101,
+);
+
+# Fallback for sensor types discovered at runtime that have no entry above.
+our $FALLBACK_INVALID = -1;
+
+sub default_invalid_value
+{
+    my ($type) = @_;
+    return exists $DEFAULT_INVALID{$type} ? $DEFAULT_INVALID{$type} : $FALLBACK_INVALID;
+}
+
 our %DEFAULTS = (
     PLUGIN_ENABLED          => 'true',
     ONDILO_EMAIL            => '',
@@ -61,6 +87,7 @@ for my $type (@KNOWN_SENSOR_TYPES) {
     my ($min, $max) = default_sensor_range($type);
     $DEFAULTS{"SENSOR_${type}_MIN"} = defined $min ? $min : '';
     $DEFAULTS{"SENSOR_${type}_MAX"} = defined $max ? $max : '';
+    $DEFAULTS{"SENSOR_${type}_INVALID"} = default_invalid_value($type);
 }
 
 sub default_sensor_message
@@ -246,25 +273,40 @@ sub ensure_sensor_defaults
         $cfg->{"SENSOR_${type}_MAX"} = defined $max ? $max : '';
         $added = 1;
     }
+    unless (exists $cfg->{"SENSOR_${type}_INVALID"}) {
+        $cfg->{"SENSOR_${type}_INVALID"} = default_invalid_value($type);
+        $added = 1;
+    }
     return $added;
 }
 
+# The replacement value to send for $type when a reading is implausible,
+# missing or stale: the user's SENSOR_<type>_INVALID setting if it is a valid
+# number, otherwise the built-in default for that sensor type.
+sub invalid_value
+{
+    my ($cfg, $type) = @_;
+    my $v = $cfg->{"SENSOR_${type}_INVALID"};
+    return $v if defined $v && $v =~ /^-?\d+(\.\d+)?$/;
+    return default_invalid_value($type);
+}
+
 # Returns $value unchanged if it is numeric and lies within the configured
-# [SENSOR_<type>_MIN, SENSOR_<type>_MAX] range, otherwise -9999 - a sentinel
-# Loxone-side logic can filter on ("Wert ignorieren wenn = -9999"). If no
-# range is configured for the type, the value passes through unchecked. A
-# missing/non-numeric $value (e.g. Ondilo reported is_valid=false) always
-# maps to -9999.
+# [SENSOR_<type>_MIN, SENSOR_<type>_MAX] range, otherwise the sensor's
+# replacement value (see invalid_value) - something Loxone-side logic can
+# recognise and filter. If no range is configured for the type, the value
+# passes through unchecked. A missing/non-numeric $value (e.g. Ondilo
+# reported is_valid=false) always maps to the replacement value.
 sub plausible_value
 {
     my ($cfg, $type, $value) = @_;
-    return -9999 unless defined $value && $value =~ /^-?\d+(\.\d+)?$/;
+    return invalid_value($cfg, $type) unless defined $value && $value =~ /^-?\d+(\.\d+)?$/;
 
     my $min = $cfg->{"SENSOR_${type}_MIN"};
     my $max = $cfg->{"SENSOR_${type}_MAX"};
     return $value unless defined $min && defined $max && length($min) && length($max);
 
-    return ($value >= $min && $value <= $max) ? $value : -9999;
+    return ($value >= $min && $value <= $max) ? $value : invalid_value($cfg, $type);
 }
 
 # Parses an Ondilo "value_time" timestamp into epoch seconds (UTC). Ondilo's
