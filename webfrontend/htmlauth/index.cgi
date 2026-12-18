@@ -4,6 +4,7 @@ use strict; use warnings; use utf8;
 use lib "/opt/loxberry/bin/plugins/ondilo2loxone";
 use config;
 use version;
+use websec;
 use JSON qw(decode_json);
 
 binmode STDOUT, ':encoding(UTF-8)';
@@ -27,15 +28,7 @@ sub page_footer {
     print "</body></html>";
 }
 
-sub html_escape {
-    my ($text) = @_;
-    $text = "" unless defined $text;
-    $text =~ s/&/&amp;/g;
-    $text =~ s/</&lt;/g;
-    $text =~ s/>/&gt;/g;
-    $text =~ s/"/&quot;/g;
-    return $text;
-}
+sub html_escape { return websec::html_escape(@_); }
 
 sub read_status {
     my $file = "/opt/loxberry/data/plugins/ondilo2loxone/status.cfg";
@@ -87,6 +80,8 @@ body{margin:0}
 .o2l-nav a,.o2l-btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:10px 16px;border-radius:7px;background:#00a99d;color:#fff!important;-webkit-text-fill-color:#fff!important;text-shadow:none!important;font-family:Arial,Helvetica,sans-serif!important;font-size:15px!important;line-height:1.25!important;font-weight:700!important;letter-spacing:0!important;text-decoration:none!important;border:0!important;box-shadow:none!important;cursor:pointer}
 .o2l-nav a:link,.o2l-nav a:visited,.o2l-nav a:hover,.o2l-nav a:active,.o2l-nav a:focus,.o2l-btn:link,.o2l-btn:visited,.o2l-btn:hover,.o2l-btn:active,.o2l-btn:focus{color:#fff!important;-webkit-text-fill-color:#fff!important;text-shadow:none!important;text-decoration:none!important}
 .o2l-nav a:hover,.o2l-btn:hover{background:#00867c!important}
+.o2l-nav form{margin:0;display:flex}
+.o2l-nav form .o2l-btn{flex:1 1 auto}
 .o2l-card{background:#fff;border:1px solid #dfe4e8;border-radius:10px;box-shadow:0 2px 8px rgba(0,0,0,.06);padding:18px;margin-bottom:16px}
 .o2l-banner{padding:14px;margin-bottom:16px;border-radius:8px;font-weight:700;word-break:break-word}
 .ok{color:#1b5e20;background:#e8f5e9;border:1px solid #a5d6a7}
@@ -119,7 +114,7 @@ body{margin:0}
 CSS
 
 print "<div class='o2l-wrap'>";
-print "<nav class='o2l-nav'><a href='index.cgi'>Startseite</a><a href='settings.cgi'>Einstellungen</a><a href='sync.cgi'>Jetzt synchronisieren</a></nav>";
+print "<nav class='o2l-nav'><a href='index.cgi'>Startseite</a><a href='settings.cgi'>Einstellungen</a><form method='post' action='sync.cgi'><button class='o2l-btn' type='submit'>Jetzt synchronisieren</button></form></nav>";
 
 print "<section class='o2l-card'><div style='display:flex;justify-content:space-between;align-items:flex-start'>";
 print "<div><h2 style='margin-top:0'>Ondilo2Loxone</h2><p>Ondilo-ICO-Poolsensor auslesen und Messwerte per UDP an den Loxone Miniserver senden.</p></div>";
@@ -172,7 +167,7 @@ if ($debug) {
 }
 
 print "<section class='o2l-card'><h2>Aktionen</h2><div style='display:flex;gap:12px;flex-wrap:wrap'>";
-print "<a class='o2l-btn' href='sync.cgi'>Jetzt synchronisieren</a>";
+print "<form method='post' action='sync.cgi' style='margin:0'><button class='o2l-btn' type='submit'>Jetzt synchronisieren</button></form>";
 print "<a class='o2l-btn' href='settings.cgi'>Einstellungen</a>";
 print "</div></section>";
 

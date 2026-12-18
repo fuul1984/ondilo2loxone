@@ -10,6 +10,9 @@
 # required reconnecting to Ondilo from scratch every time.
 #
 # Only the log directory - which is genuinely disposable - is removed.
+# Wer alle Zugangsdaten loeschen will (z. B. vor dem Weitergeben des
+# LoxBerry), nutzt vorher in den Plugin-Einstellungen den Button
+# "Abmelden & Zugangsdaten loeschen" (ab v1.1.1) oder loescht manuell:
 # If you want to fully remove all plugin data (e.g. before handing the
 # LoxBerry over to someone else), delete these manually:
 #   /opt/loxberry/config/plugins/ondilo2loxone

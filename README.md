@@ -85,24 +85,46 @@ Log protokolliert – bitte in dem Fall einen Log-Ausschnitt melden, damit
 die Felderkennung in `ondilo_api::login_with_password()` nachgezogen werden
 kann.
 
-Das Passwort wird, falls angegeben, **verschlüsselt** lokal gespeichert
-(AES-256-CBC via OpenSSL, Schlüssel separat unter
-`data/plugins/ondilo2loxone/.auth.key`, Dateirechte `0600`), damit nach
-einem Tokenverfall automatisch neu angemeldet werden kann.
+Das Passwort wird, falls angegeben, lokal gespeichert, damit nach einem
+Tokenverfall automatisch neu angemeldet werden kann (AES-256-CBC via
+OpenSSL, Schlüssel unter `data/plugins/ondilo2loxone/.auth.key`,
+Dateirechte `0600`). **Ehrlich eingeordnet:** Schlüssel und Geheimtext liegen
+auf demselben Gerät im selben Verzeichnis – das ist eine Verschleierung
+und schützt nur dann, wenn jemand die Passwortdatei allein erwischt, **nicht**
+gegen jemanden mit Lesezugriff auf das Plugin-Datenverzeichnis (oder ein
+vollständiges LoxBerry-Backup). Der eigentliche Schutz sind die Dateirechte.
+Verwende deshalb für Ondilo ein Passwort, das du nirgends sonst nutzt, und
+nutze vor dem Weitergeben/Entsorgen des LoxBerry in den Einstellungen
+**„Abmelden & Zugangsdaten löschen"**. Ein Deinstallieren des Plugins lässt
+die Daten absichtlich liegen (siehe `uninstall.sh`), damit Updates über den
+Plugin-Manager keine Einstellungen verlieren.
+
+Lehnt Ondilo die automatische Neuanmeldung ab (z. B. Passwort geändert),
+pausiert das Plugin die Versuche mit steigendem Abstand (5 Min, 15 Min,
+1 Std, dann 6 Std), um das Konto nicht zu sperren. Ein neu eingegebenes
+Passwort in den Einstellungen hebt die Pause sofort auf.
 
 ## Sicherheit
 
 - Konfigurationsseiten liegen unter `webfrontend/htmlauth/` – nur nach
   LoxBerry-Login erreichbar.
-- Token und (optional) Passwort liegen verschlüsselt mit `0600`-Rechten in
-  `data/plugins/ondilo2loxone/` (`auth.json`, `.auth.key`), niemals im
-  Web-Verzeichnis.
-- Alle Ondilo-Aufrufe laufen über HTTPS mit Zertifikatsprüfung.
+- Token und (optional) Passwort liegen verschleiert (siehe oben) mit
+  `0600`-Rechten in `data/plugins/ondilo2loxone/` (`auth.json`, `.auth.key`),
+  niemals im Web-Verzeichnis. Alle Dateien werden von Anfang an mit
+  restriktiven Rechten angelegt.
+- Alle Ondilo-Aufrufe laufen über HTTPS mit Zertifikatsprüfung; das
+  Login-Formular wird nur an `*.ondilo.com` gesendet.
+- **CSRF-Schutz:** Alle Aktionen, die etwas ändern (Speichern, Plugin
+  an/aus, Pool wählen, Synchronisieren, Abmelden), akzeptieren nur POST von
+  der eigenen Seite. Hintergrund: Der Browser sendet die gespeicherte
+  LoxBerry-Anmeldung auch bei Anfragen fremder Webseiten mit.
+- Daten aus der Ondilo-API (Messart-Namen, Pool-ID) werden geprüft, bevor
+  sie als Config-Schlüssel, HTML oder in API-Pfaden verwendet werden.
 - UDP-Nachrichten werden vor dem Versand von Steuerzeichen befreit und in
   der Länge begrenzt.
-- Alle Formulareingaben (IP, Port, Intervalle, Nachrichten) werden
+- Alle Formulareingaben (E-Mail, IP, Port, Intervalle, Nachrichten) werden
   serverseitig validiert; alle Ausgaben auf den Einstellungsseiten sind
-  HTML-escaped.
+  HTML-escaped (inkl. Apostroph).
 - Config- und Auth-Schreibzugriffe sind per `flock()` gegen gleichzeitige
   Zugriffe (Scheduler vs. Web-Oberfläche) abgesichert.
 - Der Scheduler verhindert über eine Lock-Datei, dass sich zwei Läufe

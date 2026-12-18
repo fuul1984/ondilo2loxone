@@ -4,7 +4,7 @@ use strict;
 use warnings;
 use File::Basename qw(dirname);
 use File::Path qw(make_path);
-use Fcntl qw(:flock);
+use Fcntl qw(:flock O_WRONLY O_CREAT O_EXCL);
 
 our $CONFIG_FILE = "/opt/loxberry/config/plugins/ondilo2loxone/ondilo.cfg";
 our $LOCK_FILE   = "/opt/loxberry/config/plugins/ondilo2loxone/.ondilo.cfg.lock";
@@ -60,6 +60,57 @@ sub default_invalid_value
 {
     my ($type) = @_;
     return exists $DEFAULT_INVALID{$type} ? $DEFAULT_INVALID{$type} : $FALLBACK_INVALID;
+}
+
+# ---------------------------------------------------------------------------
+# Eingabe-Validierung (ab v1.1.1). Alles, was von aussen kommt - Formular
+# ODER Ondilo-API - wird hier geprueft, bevor es als Config-Schluessel,
+# HTML-Attribut oder Teil einer API-URL verwendet wird.
+# ---------------------------------------------------------------------------
+
+# Messart-Name (z. B. "temperature", "ph"): nur Buchstaben/Ziffern/_, max. 32.
+sub valid_type
+{
+    my ($t) = @_;
+    return (defined $t && !ref($t) && $t =~ /\A[A-Za-z0-9_]{1,32}\z/) ? 1 : 0;
+}
+
+# Ondilo-Pool-ID: rein numerisch.
+sub valid_pool_id
+{
+    my ($id) = @_;
+    return (defined $id && !ref($id) && $id =~ /\A\d{1,20}\z/) ? 1 : 0;
+}
+
+# E-Mail-Adresse: bewusst nur grob geprueft (keine Leerzeichen/Steuerzeichen,
+# genau ein @, plausible Laenge) - die eigentliche Pruefung macht Ondilo.
+sub valid_email
+{
+    my ($e) = @_;
+    return 0 unless defined $e && !ref($e);
+    return 0 if length($e) > 254;
+    return ($e =~ /\A[^\s@\x00-\x1F\x7F]+@[^\s@\x00-\x1F\x7F]+\z/) ? 1 : 0;
+}
+
+# Manuell eingetragene Miniserver-IP: gueltiges IPv4 (je Block 0-255), aber
+# keine Adresse, an die ein Miniserver sinnvollerweise nicht haengt
+# (0.x.x.x, Loopback, Multicast/Broadcast/reserviert ab 224).
+sub valid_target_ipv4
+{
+    my ($ip) = @_;
+    return 0 unless defined $ip && $ip =~ /\A(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})\z/;
+    my @o = ($1, $2, $3, $4);
+    return 0 if grep { $_ > 255 } @o;
+    return 0 if $o[0] == 0 || $o[0] == 127 || $o[0] >= 224;
+    return 1;
+}
+
+# Schluessel der Config-Datei: nur Buchstaben/Ziffern/_ (verhindert, dass ein
+# manipulierter Schluessel Zeilen oder zusaetzliche "=" einschleust).
+sub valid_cfg_key
+{
+    my ($k) = @_;
+    return (defined $k && $k =~ /\A[A-Za-z0-9_]{1,80}\z/) ? 1 : 0;
 }
 
 our %DEFAULTS = (
@@ -204,7 +255,11 @@ sub write_config
     flock($lock_fh, LOCK_EX);
 
     my $temp = "$CONFIG_FILE.tmp.$$";
-    open(my $fh, '>', $temp)
+    # Rechte schon beim Anlegen 0600 (nicht erst nachtraeglich per chmod) und
+    # O_EXCL, damit keine vorab untergeschobene Datei/ein Symlink benutzt wird.
+    unlink($temp);
+    my $fh;
+    sysopen($fh, $temp, O_WRONLY | O_CREAT | O_EXCL, 0600)
         or die "Kann Konfigurationsdatei nicht schreiben: $!\n";
 
     my @ordered = qw(
@@ -216,6 +271,7 @@ sub write_config
 
     for my $key (@ordered, sort keys %merged) {
         next if $written{$key}++;
+        next unless valid_cfg_key($key);
         my $value = defined $merged{$key} ? $merged{$key} : '';
         $value =~ s/[\r\n]//g;
         print {$fh} "$key=$value\n";
@@ -247,7 +303,7 @@ sub sensor_types_from_config
     my ($cfg) = @_;
     my %types;
     for my $key (keys %{$cfg}) {
-        $types{$1} = 1 if $key =~ /^SENSOR_(.+)_ENABLED$/;
+        $types{$1} = 1 if $key =~ /^SENSOR_(.+)_ENABLED$/ && valid_type($1);
     }
     return sort keys %types;
 }
@@ -258,6 +314,7 @@ sub sensor_types_from_config
 sub ensure_sensor_defaults
 {
     my ($cfg, $type) = @_;
+    return 0 unless valid_type($type);   # nie ungepruefte API-Namen als Config-Schluessel
     my $added = 0;
     unless (exists $cfg->{"SENSOR_${type}_ENABLED"}) {
         $cfg->{"SENSOR_${type}_ENABLED"} = 'true';

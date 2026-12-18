@@ -8,7 +8,7 @@ use lib "/opt/loxberry/bin/plugins/ondilo2loxone";
 use POSIX qw(strftime);
 use File::Path qw(make_path);
 use JSON qw(encode_json);
-use Fcntl qw(:flock);
+use Fcntl qw(:flock O_WRONLY O_CREAT O_EXCL);
 
 use config;
 use logger;
@@ -42,7 +42,8 @@ sub write_status
     make_path($DATA_DIR, { mode => 0750 }) unless -d $DATA_DIR;
     my $tmp = "$STATUS_FILE.tmp.$$";
     my $fh;
-    unless (open($fh, '>', $tmp)) {
+    unlink($tmp);
+    unless (sysopen($fh, $tmp, O_WRONLY | O_CREAT | O_EXCL, 0600)) {
         logger::error("Statusdatei konnte nicht geschrieben werden: $!");
         return;
     }
@@ -78,13 +79,14 @@ sub write_debug
     make_path($DATA_DIR, { mode => 0750 }) unless -d $DATA_DIR;
     my $tmp = "$DEBUG_FILE.tmp.$$";
     my $fh;
-    unless (open($fh, '>', $tmp)) {
+    unlink($tmp);
+    unless (sysopen($fh, $tmp, O_WRONLY | O_CREAT | O_EXCL, 0600)) {
         logger::error("Debug-/Detaildatei konnte nicht geschrieben werden: $!");
         return;
     }
     print {$fh} encode_json($record);
     close $fh;
-    chmod 0640, $tmp;
+    chmod 0600, $tmp;
     rename($tmp, $DEBUG_FILE)
         or logger::error("Debug-/Detaildatei konnte nicht ersetzt werden: $!");
 }
@@ -186,9 +188,9 @@ if ($now - $last_poll < $poll_interval) {
     exit 0;
 }
 
-if (!$cfg->{POOL_ID}) {
-    logger::warning('Kein Pool ausgewaehlt - Einstellungsseite oeffnen.');
-    $debug->{note} = 'Kein Pool/Spa ausgewaehlt.';
+if (!config::valid_pool_id($cfg->{POOL_ID})) {
+    logger::warning('Kein (gueltiger) Pool ausgewaehlt - Einstellungsseite oeffnen.');
+    $debug->{note} = 'Kein (gueltiger) Pool/Spa ausgewaehlt.';
     write_debug($debug);
     write_status(%$old_status, STATUS => 'ERROR', MESSAGE => $debug->{note}, LAST_RUN => scalar(localtime($now)), LAST_RUN_EPOCH => $now);
     exit 0;

@@ -6,6 +6,7 @@ use config;
 use auth_store;
 use miniservers;
 use ondilo_api;
+use websec;
 
 binmode STDOUT, ':encoding(UTF-8)';
 
@@ -28,15 +29,7 @@ sub page_footer {
     print "</body></html>";
 }
 
-sub html_escape {
-    my ($text) = @_;
-    $text = "" unless defined $text;
-    $text =~ s/&/&amp;/g;
-    $text =~ s/</&lt;/g;
-    $text =~ s/>/&gt;/g;
-    $text =~ s/"/&quot;/g;
-    return $text;
-}
+sub html_escape { return websec::html_escape(@_); }
 
 my $cfg = config::read_config();
 if (config::migrate_legacy_defaults($cfg)) {
@@ -100,6 +93,8 @@ body{margin:0}
 .o2l-nav a,.o2l-btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:10px 16px;border-radius:7px;background:#00a99d;color:#fff!important;-webkit-text-fill-color:#fff!important;text-shadow:none!important;font-family:Arial,Helvetica,sans-serif!important;font-size:15px!important;line-height:1.25!important;font-weight:700!important;letter-spacing:0!important;text-decoration:none!important;border:0!important;box-shadow:none!important;cursor:pointer}
 .o2l-nav a:link,.o2l-nav a:visited,.o2l-nav a:hover,.o2l-nav a:active,.o2l-nav a:focus,.o2l-btn:link,.o2l-btn:visited,.o2l-btn:hover,.o2l-btn:active,.o2l-btn:focus{color:#fff!important;-webkit-text-fill-color:#fff!important;text-shadow:none!important;text-decoration:none!important}
 .o2l-nav a:hover,.o2l-btn:hover{background:#00867c!important}
+.o2l-nav form{margin:0;display:flex}
+.o2l-nav form .o2l-btn{flex:1 1 auto}
 .o2l-btn.danger{background:#b71c1c!important}
 .o2l-card{background:#fff;border:1px solid #dfe4e8;border-radius:10px;box-shadow:0 2px 8px rgba(0,0,0,.06);padding:18px;margin-bottom:16px}
 .o2l-row{display:grid;grid-template-columns:220px 1fr;gap:8px 20px;align-items:center;margin-bottom:10px}
@@ -129,7 +124,7 @@ small.hint{color:#78909c}
 CSS
 
 print "<div class='o2l-wrap'>";
-print "<nav class='o2l-nav'><a href='index.cgi'>Startseite</a><a href='settings.cgi'>Einstellungen</a><a href='sync.cgi'>Jetzt synchronisieren</a></nav>";
+print "<nav class='o2l-nav'><a href='index.cgi'>Startseite</a><a href='settings.cgi'>Einstellungen</a><form method='post' action='sync.cgi'><button class='o2l-btn' type='submit'>Jetzt synchronisieren</button></form></nav>";
 
 print "<form method='post' action='save.cgi'>";
 
@@ -137,7 +132,7 @@ print "<section class='o2l-card'><h2>Ondilo-Konto</h2>";
 print "<p>Status: <span class='" . ($connected ? 'status-on' : 'status-off') . "'>" . ($connected ? 'verbunden' : 'nicht verbunden') . "</span>" . ($auth->{email} ? " (" . html_escape($auth->{email}) . ")" : "") . "</p>";
 print "<div class='o2l-row'><label>E-Mail</label><input type='text' name='email' value='" . html_escape($cfg->{ONDILO_EMAIL} // '') . "' autocomplete='username'></div>";
 print "<div class='o2l-row'><label>Passwort</label><input type='password' name='password' autocomplete='current-password' placeholder='" . ($connected ? 'unveraendert lassen = leer' : '') . "'></div>";
-print "<p><small class='hint'>Wird nur zur einmaligen Anmeldung bei Ondilo verwendet, um Zugangs-Token zu erhalten. Fuer eine automatische Neuanmeldung nach einem eventuellen Tokenverfall wird das Passwort verschluesselt lokal gespeichert (siehe README). Leer lassen, um Zugangsdaten unveraendert zu lassen.</small></p>";
+print "<p><small class='hint'>Wird nur zur einmaligen Anmeldung bei Ondilo verwendet, um Zugangs-Token zu erhalten. Fuer eine automatische Neuanmeldung nach einem eventuellen Tokenverfall wird das Passwort lokal gespeichert (verschleiert und nur fuer den Plugin-Benutzer lesbar - das ist KEIN starker Schutz, siehe README; ueber \"Abmelden\" unten kannst du es jederzeit loeschen). Leer lassen, um Zugangsdaten unveraendert zu lassen.</small></p>";
 print "</section>";
 
 print "<section class='o2l-card'><h2>Miniserver &amp; UDP</h2>";
@@ -218,6 +213,14 @@ print "<p><small class='hint'>Nach dem Anklicken einer Checkbox wird die AKTIV/I
 
 print "<section class='o2l-card'><button class='o2l-btn' type='submit'>Speichern &amp; verbinden</button></section>";
 print "</form>";
+
+my $has_stored_creds = ($connected || auth_store::has_password()) ? 1 : 0;
+if ($has_stored_creds) {
+    print "<section class='o2l-card'><h2>Abmelden</h2>";
+    print "<p><small class='hint'>Loescht Zugangs-Token, gespeichertes Passwort und den lokalen Schluessel von diesem LoxBerry. Danach sendet das Plugin keine Messwerte mehr, bis du dich erneut anmeldest. Empfohlen, bevor du den LoxBerry weitergibst oder das Plugin entfernst.</small></p>";
+    print "<form method='post' action='logout.cgi' style='margin:0'><button class='o2l-btn danger' type='submit'>Abmelden &amp; Zugangsdaten l&ouml;schen</button></form>";
+    print "</section>";
+}
 
 print "</div>";
 page_footer();

@@ -9,6 +9,7 @@ use ondilo_api;
 use miniservers;
 use udp;
 use logger;
+use websec;
 
 binmode STDOUT, ':encoding(UTF-8)';
 
@@ -30,21 +31,27 @@ sub page_footer {
     }
     print "</body></html>";
 }
-sub html_escape {
-    my ($text) = @_;
-    $text = "" unless defined $text;
-    $text =~ s/&/&amp;/g; $text =~ s/</&lt;/g; $text =~ s/>/&gt;/g; $text =~ s/"/&quot;/g;
-    return $text;
-}
+sub html_escape { return websec::html_escape(@_); }
 sub trim { my ($s) = @_; $s //= ''; $s =~ s/^\s+|\s+$//g; return $s; }
 
+websec::init_cgi();
 my $cgi = CGI->new;
+websec::check_cgi_error($cgi);
+websec::require_post();   # nur per POST und nur von der eigenen Seite (CSRF-Schutz)
 my $cfg = config::read_config();
 my @errors;
 
 my $email    = trim(scalar $cgi->param('email'));
 my $password = scalar($cgi->param('password')) // '';
-$cfg->{ONDILO_EMAIL} = $email;
+if (length $email && !config::valid_email($email)) {
+    push @errors, 'Die E-Mail-Adresse ist ungueltig.';
+} else {
+    $cfg->{ONDILO_EMAIL} = $email;
+}
+if (length($password) > 256) {
+    push @errors, 'Das Passwort ist zu lang (max. 256 Zeichen).';
+    $password = '';
+}
 
 my $msno = trim(scalar $cgi->param('miniserver_no'));
 my $manual_host = trim(scalar $cgi->param('udp_host_manual'));
@@ -60,8 +67,8 @@ if (length $msno) {
         push @errors, 'Bitte einen gueltigen Miniserver auswaehlen.';
     }
 } elsif (length $manual_host) {
-    if ($manual_host !~ /^\d{1,3}(\.\d{1,3}){3}$/) {
-        push @errors, 'Die manuell eingetragene Miniserver-IP ist ungueltig.';
+    if (!config::valid_target_ipv4($manual_host)) {
+        push @errors, 'Die manuell eingetragene Miniserver-IP ist ungueltig (gueltige IPv4-Adresse, keine Loopback-/Multicast-Adresse).';
     } else {
         $cfg->{UDP_HOST} = $manual_host;
         $cfg->{MINISERVER_NO} = '';
@@ -86,16 +93,16 @@ if ($interval !~ /^\d+$/ || $interval < 2 || $interval > 1440) {
 }
 
 my $stale_minutes = trim(scalar $cgi->param('stale_minutes'));
-if ($stale_minutes !~ /^\d+$/) {
-    push @errors, 'Der Aktualitaets-Schwellwert muss eine Zahl (Minuten) sein, 0 = Pruefung deaktiviert.';
+if ($stale_minutes !~ /^\d{1,6}$/) {
+    push @errors, 'Der Aktualitaets-Schwellwert muss eine Zahl (Minuten, max. 999999) sein, 0 = Pruefung deaktiviert.';
 } else {
     $cfg->{STALE_MINUTES} = $stale_minutes;
 }
 
 $cfg->{HEARTBEAT_ENABLED} = defined($cgi->param('hb_enabled')) ? 'true' : 'false';
 my $hb_interval = trim(scalar $cgi->param('hb_interval'));
-if ($hb_interval !~ /^\d+$/ || $hb_interval < 1) {
-    push @errors, 'Das Heartbeat-Intervall muss eine positive Zahl (Sekunden) sein.';
+if ($hb_interval !~ /^\d{1,6}$/ || $hb_interval < 1 || $hb_interval > 86400) {
+    push @errors, 'Das Heartbeat-Intervall muss zwischen 1 und 86400 Sekunden liegen.';
 } else {
     $cfg->{HEARTBEAT_INTERVAL} = $hb_interval;
 }
@@ -178,6 +185,7 @@ if (!@errors) {
         my ($pool_data, $perr) = ondilo_api::list_pools($access_token);
         if ($pool_data && ref($pool_data) eq 'ARRAY') {
             @pools = @$pool_data;
+            @pools = grep { ref($_) eq 'HASH' && config::valid_pool_id($_->{id}) } @pools;
             if (@pools == 1) {
                 $cfg->{POOL_ID}   = $pools[0]{id};
                 $cfg->{POOL_NAME} = $pools[0]{name} // "Pool $pools[0]{id}";

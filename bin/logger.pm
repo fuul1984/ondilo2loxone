@@ -5,12 +5,17 @@ use warnings;
 
 use POSIX qw(strftime);
 use File::Path qw(make_path);
+use Fcntl qw(O_WRONLY O_APPEND O_CREAT O_TRUNC);
 
 our $LOG_DIR  = "/opt/loxberry/log/plugins/ondilo2loxone";
 our $LOG_FILE = "$LOG_DIR/ondilo2loxone.log";
 
 our $MAX_LOG_SIZE = 1024 * 1024; # 1 MB
-our $CONSOLE      = 1;
+# Nur auf der Konsole ausgeben, wenn wirklich ein Terminal haengt (manueller
+# Aufruf per SSH). In CGI-Skripten ist STDOUT die HTTP-Antwort: Logzeilen
+# wuerden dort VOR dem HTTP-Header landen (kaputte Seite, Fremdinhalte aus
+# Fehlermeldungen im Browser). Ab v1.1.1 daher standardmaessig aus.
+our $CONSOLE      = (-t STDOUT) ? 1 : 0;
 our $DEBUG        = 0;
 
 sub set_debug { my ($enabled) = @_; $DEBUG = $enabled ? 1 : 0; }
@@ -35,7 +40,8 @@ sub _write
 
     print $line if $CONSOLE;
 
-    if (open(my $fh, ">>", $LOG_FILE)) {
+    # Logdatei: Rechte 0640 schon beim Anlegen.
+    if (sysopen(my $fh, $LOG_FILE, O_WRONLY | O_APPEND | O_CREAT, 0640)) {
         print $fh $line;
         close($fh);
     }
@@ -62,7 +68,7 @@ sub _rotate_log_if_needed
     return unless $size_exceeded || $day_changed;
 
     unlink($LOG_FILE);
-    if (open(my $fh, ">", $LOG_FILE)) {
+    if (sysopen(my $fh, $LOG_FILE, O_WRONLY | O_CREAT | O_TRUNC, 0640)) {
         my $timestamp = strftime("%Y-%m-%d %H:%M:%S", localtime());
         my $reason = $size_exceeded ? "Groesse > 1 MB" : "taeglicher Rollover";
         print $fh "$timestamp INFO    Logdatei automatisch zurueckgesetzt ($reason)\n";

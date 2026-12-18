@@ -1,5 +1,52 @@
 # Changelog
 
+## v1.1.1 – Sicherheits-Update
+Empfohlen für alle. Keine Änderung an Funktion, UDP-Format oder
+Einstellungen; bestehende Konfiguration und Anmeldung bleiben erhalten.
+
+**Weboberfläche**
+- **Stored-XSS behoben:** `html_escape` maskiert jetzt auch das Apostroph
+  (alle Formularfelder nutzen `value='…'`). Vorher konnte ein präparierter
+  Wert aus dem Attribut ausbrechen und Skript einschleusen.
+- **CSRF-Schutz:** `save.cgi`, `toggle.cgi`, `select_pool.cgi`, `sync.cgi`
+  und das neue `logout.cgi` akzeptieren nur noch POST von der eigenen
+  Seite (Prüfung von `Origin`/`Referer` gegen den Host). Fremde Webseiten
+  können keine Einstellungen mehr ändern oder Abrufe auslösen.
+  „Jetzt synchronisieren" ist deshalb jetzt ein Button statt eines Links.
+- **Sync-Sperre:** Manuelle Synchronisation höchstens alle 2 Minuten
+  (schützt das Ondilo-Limit von 30 Anfragen/Stunde).
+- POST-Größe begrenzt, Uploads deaktiviert; strengere Prüfung von E-Mail,
+  Heartbeat-Intervall, Aktualitäts-Schwellwert und manueller Miniserver-IP
+  (je Block 0–255, keine Loopback-/Multicast-Adresse).
+- **Neu: „Abmelden & Zugangsdaten löschen"** (Einstellungen). Löscht Token,
+  gespeichertes Passwort und lokalen Schlüssel.
+
+**Anmeldung**
+- **Backoff bei abgelehntem Login:** Nach einer echten Ablehnung durch
+  Ondilo (falsches/geändertes Passwort) pausiert die automatische
+  Neuanmeldung 5 Min → 15 Min → 1 Std → 6 Std, statt bei jedem Abruf
+  erneut zu versuchen (Gefahr einer Kontosperre). Netzwerkfehler zählen
+  nicht. Neues Passwort in den Einstellungen hebt die Pause sofort auf.
+- **Passwort-Ziel geprüft:** Das Login-Formular wird nur an `*.ondilo.com`
+  über HTTPS gesendet; Weiterleitungen müssen HTTPS sein; der OAuth-`state`
+  wird geprüft; `code` wird URL-dekodiert.
+- Fremde Seitenausschnitte im Log werden bereinigt (keine vorbelegten
+  Formularwerte); Antwortgröße von Ondilo begrenzt.
+
+**Daten & Dateien**
+- Daten aus der Ondilo-API werden geprüft, bevor sie verwendet werden:
+  Messart-Namen (`^[A-Za-z0-9_]{1,32}$`) und Pool-ID (nur Ziffern, und nur
+  eine ID aus der eigenen Pool-Liste des Kontos).
+- Config-/Auth-/Status-/Debug-/Log-Dateien werden von Anfang an mit
+  `0600`/`0640` angelegt (`O_EXCL`), nicht erst nachträglich per `chmod`.
+  Schlüsselerzeugung ist gegen gleichzeitige Erstaufrufe gesperrt.
+- **Logger schreibt in CGI-Skripten nicht mehr auf STDOUT** (landete vor dem
+  HTTP-Header im Browser).
+- `preupgrade.sh`/`postupgrade.sh`: unsicheres `/tmp`-Backup abgesichert
+  (Verzeichnis neu anlegen, Eigentümer/Rechte prüfen, sonst nicht
+  wiederherstellen).
+- `.gitignore` um Laufzeitdateien (Token, Config, Logs) ergänzt.
+
 ## v1.1.0
 - **Ersatzwerte pro Sensor konfigurierbar:** Für unplausible, fehlende oder
   veraltete Messwerte wird nicht mehr fest `-9999` gesendet, sondern ein pro
