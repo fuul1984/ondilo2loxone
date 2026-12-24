@@ -34,6 +34,10 @@ dem der Miniserver erkennen kann, ob die Verbindung zu Ondilo aktuell steht.
   Ondilo empfangenen Rohwerte und die tatsächlich gesendeten UDP-Telegramme
   inkl. Ergebnis. Reine Heartbeat-Ticks (jede Minute) erscheinen dabei
   bewusst **nicht** im Log – nur echte Datenabrufe.
+- **Wartezeit nach Fehlern:** Schlägt ein Abruf fehl, fragt das Plugin erst
+  nach 5 Minuten erneut, um das Ondilo-Limit von 30 Anfragen/Stunde nicht
+  aufzubrauchen. Der Button „Jetzt synchronisieren" und gespeicherte
+  Einstellungen heben die Wartezeit auf.
 - **Log wird täglich automatisch geleert**, bleibt dadurch dauerhaft klein.
 - **Auto-Update über GitHub** (siehe [RELEASING.md](RELEASING.md) für den
   Release-Prozess).
