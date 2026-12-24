@@ -21,6 +21,15 @@ my $DEBUG_FILE  = "/opt/loxberry/data/plugins/ondilo2loxone/last_run.json";
 my $DATA_DIR    = "/opt/loxberry/data/plugins/ondilo2loxone";
 my $LOCK_FILE   = "/opt/loxberry/data/plugins/ondilo2loxone/scheduler.lock";
 
+# After a failed poll, wait this long before asking Ondilo again. One attempt
+# can take two API requests, and Ondilo only allows 30 per hour - retrying
+# every minute would use that up and could keep a rate limit active.
+my $RETRY_WAIT = 300;
+
+# Repeat an unchanged hint (e.g. "Kein UDP-Ziel konfiguriert") in the log at
+# most this often, although the scheduler runs every minute.
+my $HINT_INTERVAL = 3600;
+
 # Prevents two scheduler runs from overlapping - can otherwise happen when
 # the manual "Jetzt synchronisieren" button (sync.cgi, forked immediately)
 # lands in the same minute as the regular cron tick, or when one run takes
@@ -91,6 +100,30 @@ sub write_debug
         or logger::error("Debug-/Detaildatei konnte nicht ersetzt werden: $!");
 }
 
+# Logs a hint only if it is new or was last logged $HINT_INTERVAL ago. The
+# caller has to write $status back with write_status().
+sub log_hint
+{
+    my ($status, $now, $log, $text) = @_;
+    return if ($status->{LAST_HINT} // '') eq $text
+        && $now - ($status->{LAST_HINT_EPOCH} || 0) < $HINT_INTERVAL;
+    $log->($text);
+    $status->{LAST_HINT}       = $text;
+    $status->{LAST_HINT_EPOCH} = $now;
+}
+
+# True while the wait after a failed poll is still running. A manual sync
+# ("Jetzt synchronisieren") or saved settings end it immediately.
+sub retry_pending
+{
+    my ($status, $now) = @_;
+    my $failed = $status->{LAST_FAILED_POLL_EPOCH} || 0;
+    return 0 if !$failed || $failed > $now;
+    return 0 if ($status->{LAST_MANUAL_SYNC_EPOCH} || 0) > $failed;
+    return 0 if ((stat($config::CONFIG_FILE))[9] || 0) > $failed;
+    return $now - $failed < $RETRY_WAIT ? 1 : 0;
+}
+
 my $start_time = time();
 my $cfg = config::read_config();
 
@@ -102,15 +135,16 @@ my $debug = {
     note        => '',
 };
 
-if (($cfg->{PLUGIN_ENABLED} // 'true') ne 'true') {
-    logger::info('Plugin deaktiviert - ueberspringe Lauf.');
-    $debug->{note} = 'Plugin deaktiviert.';
-    write_debug($debug);
-    exit 0;
-}
-
 my $old_status = read_status();
 my $now = time();
+
+if (($cfg->{PLUGIN_ENABLED} // 'true') ne 'true') {
+    log_hint($old_status, $now, \&logger::info, 'Plugin deaktiviert - ueberspringe Lauf.');
+    $debug->{note} = 'Plugin deaktiviert.';
+    write_debug($debug);
+    write_status(%$old_status);
+    exit 0;
+}
 
 if (config::migrate_legacy_defaults($cfg)) {
     eval { config::write_config($cfg); };
@@ -121,7 +155,7 @@ my $udp_host = $cfg->{UDP_HOST} // '';
 my $udp_port = $cfg->{UDP_PORT} || 7000;
 
 if (!$udp_host) {
-    logger::warning('Kein UDP-Ziel konfiguriert - Einstellungsseite oeffnen.');
+    log_hint($old_status, $now, \&logger::warning, 'Kein UDP-Ziel konfiguriert - Einstellungsseite oeffnen.');
     $debug->{note} = 'Kein UDP-Ziel (Miniserver) konfiguriert.';
     write_debug($debug);
     write_status(%$old_status, STATUS => 'ERROR', MESSAGE => $debug->{note}, LAST_RUN => scalar(localtime($now)), LAST_RUN_EPOCH => $now);
@@ -179,7 +213,7 @@ if (($cfg->{HEARTBEAT_ENABLED} // 'true') eq 'true') {
 my $poll_interval = ($cfg->{INTERVAL} || 15) * 60;
 my $last_poll = $old_status->{LAST_POLL_EPOCH} || 0;
 
-if ($now - $last_poll < $poll_interval) {
+if ($now - $last_poll < $poll_interval || retry_pending($old_status, $now)) {
     # Only heartbeat ran this minute - leave the last real poll's detail
     # record (last_run.json) untouched instead of overwriting it with an
     # empty one, so "Letzte Ausfuehrung im Detail" keeps showing the last
@@ -189,12 +223,14 @@ if ($now - $last_poll < $poll_interval) {
 }
 
 if (!config::valid_pool_id($cfg->{POOL_ID})) {
-    logger::warning('Kein (gueltiger) Pool ausgewaehlt - Einstellungsseite oeffnen.');
+    log_hint($old_status, $now, \&logger::warning, 'Kein (gueltiger) Pool ausgewaehlt - Einstellungsseite oeffnen.');
     $debug->{note} = 'Kein (gueltiger) Pool/Spa ausgewaehlt.';
     write_debug($debug);
     write_status(%$old_status, STATUS => 'ERROR', MESSAGE => $debug->{note}, LAST_RUN => scalar(localtime($now)), LAST_RUN_EPOCH => $now);
     exit 0;
 }
+
+delete @{$old_status}{qw(LAST_HINT LAST_HINT_EPOCH LAST_FAILED_POLL_EPOCH)};
 
 logger::info('Ondilo2Loxone Synchronisation gestartet');
 logger::info("UDP-Ziel: $udp_host:$udp_port");
@@ -206,7 +242,7 @@ if (!$access_token) {
     $old_status->{ONDILO_CONNECTED} = 0;
     $debug->{note} = "Ondilo-Anmeldung fehlgeschlagen: $err";
     write_debug($debug);
-    write_status(%$old_status, STATUS => 'ERROR', MESSAGE => $debug->{note}, LAST_RUN => scalar(localtime($now)), LAST_RUN_EPOCH => $now);
+    write_status(%$old_status, STATUS => 'ERROR', MESSAGE => $debug->{note}, LAST_RUN => scalar(localtime($now)), LAST_RUN_EPOCH => $now, LAST_FAILED_POLL_EPOCH => $now);
     exit 0;
 }
 $old_status->{ONDILO_CONNECTED} = 1;
@@ -219,7 +255,7 @@ if (!$measures) {
     $old_status->{ONDILO_CONNECTED} = 0;
     $debug->{note} = $api_err;
     write_debug($debug);
-    write_status(%$old_status, STATUS => 'ERROR', MESSAGE => $api_err, LAST_RUN => scalar(localtime($now)), LAST_RUN_EPOCH => $now);
+    write_status(%$old_status, STATUS => 'ERROR', MESSAGE => $api_err, LAST_RUN => scalar(localtime($now)), LAST_RUN_EPOCH => $now, LAST_FAILED_POLL_EPOCH => $now);
     exit 0;
 }
 
