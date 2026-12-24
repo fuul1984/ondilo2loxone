@@ -57,9 +57,13 @@ sub sensor_state {
         return ('off', 'Wird nicht gesendet');
     }
     return ('bad', 'Senden fehlgeschlagen') unless $s->{ok};
-    return ('warn', 'Veraltet, Ersatzwert gesendet') if $r->{stale};
-    return ('warn', 'Außerhalb des Bereichs, Ersatzwert gesendet')
-        if defined $r->{value} && config::plausible_value($cfg, $type, $r->{value}) ne $r->{value};
+    # Entscheidung des letzten Laufs, nicht aus den aktuellen Einstellungen
+    # nachgerechnet: Min/Max können sich seither geändert haben. In Dateien
+    # älterer Versionen fehlt "replaced", bekannt ist dort nur "stale".
+    my $why = $s->{replaced} // ($r->{stale} ? 'stale' : '');
+    return ('warn', 'Veraltet, Ersatzwert gesendet') if $why eq 'stale';
+    return ('warn', 'Kein Wert, Ersatzwert gesendet') if $why eq 'missing';
+    return ('warn', 'Außerhalb des Bereichs, Ersatzwert gesendet') if $why eq 'range';
     return ('good', 'Gesendet');
 }
 
