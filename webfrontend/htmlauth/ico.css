@@ -1,0 +1,173 @@
+/* Aussehen von Ondilo2Loxone: ein Becken, in dem das ICO schwimmt.
+   Text und Flaechen folgen dem LoxBerry-Theme (design-tokens.css), der zweite
+   Wert gilt fuer LoxBerry-Versionen ohne Themes. */
+.ico {
+	--ico-ink: var(--lb-text, #0c2c3a);
+	--ico-card: var(--lb-card-bg, #fff);
+	--ico-soft: color-mix(in srgb, var(--ico-ink) 74%, transparent);
+	--ico-line: color-mix(in srgb, var(--ico-ink) 16%, transparent);
+	--ico-wash: color-mix(in srgb, var(--ico-ink) 6%, transparent);
+	--ico-water: #0a6a8a;
+	--ico-crest: #35a9c4;
+	--ico-air: #dcf1f6;
+	--ico-air-ink: #0c2c3a;
+	--ico-accent: #0a6a8a;
+	--ico-on-accent: #fff;
+	--ico-good: #14734a;
+	--ico-warn: #8a5200;
+	--ico-bad: #b3261e;
+	max-width: 1120px; margin: 0 auto; padding: 8px 0 48px;
+	color: var(--ico-ink); font-family: var(--lb-font, system-ui, sans-serif); font-size: 16px; line-height: 1.5; text-align: left;
+}
+.theme-glass .ico, .theme-dark .ico {
+	--ico-water: #0b5872; --ico-crest: #23819b; --ico-air: #0f2a35; --ico-air-ink: #e6f5f9;
+	--ico-accent: #6fd0e6; --ico-on-accent: #06222d; --ico-good: #63d6a0; --ico-warn: #f2bd6b; --ico-bad: #ff9d92;
+}
+.ico *, .ico *::before, .ico *::after { box-sizing: border-box; text-shadow: none; }
+.ico h1, .ico h2, .ico p, .ico dl, .ico dd, .ico ul { margin: 0; padding: 0; border: 0; color: inherit; font-family: inherit; }
+.ico h2 { font-size: 1.2rem; font-weight: 700; line-height: 1.3; }
+.ico ul { padding-left: 20px; }
+.ico a:not(.ico-btn) { color: inherit; font-weight: 600; text-underline-offset: 3px; }
+.ico form { margin: 0; }
+.ico code { padding: 1px 6px; border-radius: 6px; background: var(--ico-wash); color: inherit; font-size: .92em; overflow-wrap: anywhere; }
+.ico :focus-visible, .ico .ico-switch input:focus-visible + i { outline: 3px solid var(--ico-crest); outline-offset: 2px; }
+.ico .ico-hint { color: var(--ico-soft); font-size: .93rem; font-weight: 400; }
+.ico .ico-good { color: var(--ico-good); }
+.ico .ico-warn { color: var(--ico-warn); }
+.ico .ico-bad { color: var(--ico-bad); }
+.ico-sr { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* ---- Navigation und Knoepfe ---- */
+.ico-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
+.ico-nav { display: flex; gap: 24px; }
+.ico .ico-nav a { padding: 10px 0 8px; border-bottom: 3px solid transparent; font-weight: 600; text-decoration: none; }
+.ico .ico-nav a:hover { border-color: var(--ico-line); }
+.ico .ico-nav a[aria-current] { border-color: var(--ico-accent); }
+.ico .ico-btn { display: inline-flex; align-items: center; justify-content: center; width: auto; min-height: 44px; margin: 0; padding: 9px 20px;
+	border: 1.5px solid var(--ico-line); border-radius: 12px; background: var(--ico-card); color: var(--ico-ink); box-shadow: none;
+	font: inherit; font-weight: 600; line-height: 1.25; text-align: center; text-decoration: none; cursor: pointer; }
+.ico .ico-btn:hover { border-color: var(--ico-accent); }
+.ico .ico-btn.ico-main { border-color: var(--ico-accent); background: var(--ico-accent); color: var(--ico-on-accent); }
+.ico .ico-btn.ico-danger { border-color: var(--ico-bad); color: var(--ico-bad); }
+.ico .ico-btn.ico-light-btn { border-color: #fff; background: #fff; color: #0a4e66; }
+.ico .ico-links { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 16px; }
+
+/* ---- Becken ---- */
+.ico-pool { position: relative; min-height: 330px; overflow: hidden; border-radius: 28px; background: var(--ico-air); color: #fff; }
+.ico-air { position: relative; z-index: 3; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; min-height: 84px; padding: 20px 300px 0 32px; align-content: flex-start; color: var(--ico-air-ink); }
+.ico .ico-air h1 { font-size: 1.35rem; font-weight: 700; line-height: 1.3; overflow-wrap: anywhere; }
+.ico-water { position: absolute; inset: 108px 0 0; background: var(--ico-water); }
+.ico-water::before, .ico-water::after { content: ""; position: absolute; right: 0; bottom: 100%; left: 0; height: 18px; margin-bottom: -1px;
+	background: var(--ico-water); --wave: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 240 18' preserveAspectRatio='none'%3E%3Cpath d='M0 9Q30 0 60 9t60 0 60 0 60 0V18H0z'/%3E%3C/svg%3E");
+	-webkit-mask: var(--wave) 0 0 / 240px 18px repeat-x; mask: var(--wave) 0 0 / 240px 18px repeat-x; animation: ico-drift 16s linear infinite; }
+.ico-water::before { height: 33px; background: var(--ico-crest); --crest: var(--wave) 0 0 / 340px 26px repeat-x, linear-gradient(#000, #000) 0 100% / 100% 8px no-repeat;
+	-webkit-mask: var(--crest); mask: var(--crest); animation: ico-drift-back 26s linear infinite; }
+.ico-buoy { position: absolute; z-index: 2; top: 34px; right: 72px; width: 176px; animation: ico-bob 6s ease-in-out infinite; }
+.ico-float { fill: #fff; }
+.ico-shade { fill: #c9dfe6; }
+.ico-seam { fill: none; stroke: #c9dfe6; stroke-width: 2; }
+.ico-light { fill: #35a9c4; }
+.ico-probe { fill: #fff; opacity: .34; }
+.ico-probe-line { fill: none; stroke: #fff; stroke-width: 2.5; opacity: .5; }
+.ico-deep { position: relative; z-index: 3; padding: 40px 300px 32px 32px; }
+.ico .ico-name { font-weight: 600; }
+.ico .ico-temp { margin: 2px 0 6px; font-size: clamp(3.6rem, 9vw, 5.6rem); font-weight: 300; line-height: 1; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
+.ico .ico-temp small { font-size: .42em; letter-spacing: 0; }
+.ico .ico-lead { margin-bottom: 4px; font-size: 1.7rem; font-weight: 600; line-height: 1.25; }
+.ico-deep .ico-btn { margin-top: 18px; }
+.ico-still .ico-water, .ico-still .ico-water::after { background: #55666e; }
+.ico-still .ico-water::before { background: #8b9ba2; }
+.ico-still .ico-light { fill: #b9c4c9; }
+.ico-still :is(.ico-water, .ico-water::before, .ico-water::after, .ico-buoy), .ico-still .ico-water::before, .ico-still .ico-water::after { animation: none; }
+@keyframes ico-drift { to { -webkit-mask-position: 240px 0; mask-position: 240px 0; } }
+@keyframes ico-drift-back { to { -webkit-mask-position: -340px 0, 0 100%; mask-position: -340px 0, 0 100%; } }
+@keyframes ico-bob { 50% { transform: translateY(6px) rotate(1.6deg); } }
+@media (prefers-reduced-motion: reduce) { .ico-buoy, .ico-water::before, .ico-water::after { animation: none; } }
+
+.ico-pill { display: inline-flex; align-items: center; gap: 8px; padding: 3px 12px 3px 10px; border-radius: 999px; background: #fff; font-size: .9rem; font-weight: 600; white-space: nowrap; }
+.ico-pill::before { content: ""; width: 9px; height: 9px; border-radius: 50%; background: currentColor; }
+.ico .ico-pill.ico-good { color: #14734a; }
+.ico .ico-pill.ico-bad { color: #b3261e; }
+.ico .ico-pill.ico-off { color: #4b5b62; }
+
+/* ---- Messwerte: eine Flaeche, durch Linien geteilt ---- */
+.ico-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(176px, 1fr)); gap: 1px; margin-top: 16px; overflow: hidden; border: 1px solid var(--ico-line); border-radius: 20px; background: var(--ico-card); }
+.ico-tile { padding: 20px; box-shadow: 1px 0 0 var(--ico-line), 0 1px 0 var(--ico-line); }
+.ico .ico-tile h2 { font-size: 1rem; font-weight: 600; }
+.ico .ico-value { margin: 4px 0 12px; font-size: 2.3rem; font-weight: 300; line-height: 1.15; font-variant-numeric: tabular-nums; }
+.ico .ico-value small { font-size: .5em; }
+.ico-idle .ico-value { opacity: .72; }
+.ico-range { position: relative; height: 6px; border-radius: 3px; background: color-mix(in srgb, var(--ico-crest) 38%, transparent); }
+.ico-range i { position: absolute; top: -4px; width: 14px; height: 14px; margin-left: -7px; border: 3px solid var(--ico-card); border-radius: 50%; background: var(--ico-accent); box-shadow: 0 0 0 1px var(--ico-accent); }
+.ico-out i { background: var(--ico-warn); box-shadow: 0 0 0 1px var(--ico-warn); }
+.ico-ends { display: flex; justify-content: space-between; margin: 6px 0 10px; color: var(--ico-soft); font-size: .82rem; font-variant-numeric: tabular-nums; }
+.ico .ico-state { font-size: .95rem; font-weight: 600; }
+.ico .ico-state.ico-off { color: var(--ico-soft); }
+.ico-card > .ico-hint + form { margin-top: 16px !important; }
+.ico .ico-under { margin: 10px 4px 0; }
+
+/* ---- Karten, Hinweise, Tabelle ---- */
+.ico-card, .ico-notice { margin-top: 16px; padding: 24px; border: 1px solid var(--ico-line); border-radius: 20px; background: var(--ico-card); }
+.ico-notice { border-left: 6px solid var(--ico-accent); color: var(--ico-ink) !important; overflow-wrap: anywhere; }
+.ico-notice.ico-good { border-left-color: var(--ico-good); }
+.ico-notice.ico-warn { border-left-color: var(--ico-warn); }
+.ico-notice.ico-bad { border-left-color: var(--ico-bad); }
+.ico .ico-notice h2 { margin-bottom: 4px; }
+.ico-title { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; }
+.ico-title .ico-pill { background: var(--ico-wash); }
+.theme-glass .ico-title .ico-pill, .theme-dark .ico-title .ico-pill { background: #fff; }
+.ico-facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 16px 32px; padding: 16px 0 24px !important; }
+.ico-facts dt { color: var(--ico-soft); font-size: .93rem; font-weight: 400; }
+.ico-facts dd { font-weight: 600; overflow-wrap: anywhere; }
+.ico summary { cursor: pointer; }
+.ico details.ico-card > summary h2 { display: inline; margin-right: 12px; }
+.ico details.ico-card > :not(summary) { margin-top: 12px; }
+.ico-scroll { position: relative; overflow-x: auto; }
+.ico table { width: 100%; border-collapse: collapse; font-size: .95rem; }
+.ico th, .ico td { padding: 10px 16px 10px 0; border: 0; border-bottom: 1px solid var(--ico-line); background: none; text-align: left; }
+.ico th { color: var(--ico-soft); font-weight: 400; }
+.ico td code { white-space: nowrap; }
+
+/* ---- Einstellungen ---- */
+.ico-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 20px 32px; margin-top: 16px; }
+.ico-three { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr)); gap: 16px 24px; margin-top: 16px; }
+.ico-field label { display: block; margin: 0 0 6px; font-size: 1rem; font-weight: 600; }
+.ico-field .ico-hint { margin-top: 6px; }
+.ico input:is([type=text], [type=password], [type=number]), .ico select { display: block; width: 100%; max-width: none; min-height: 46px; margin: 0; padding: 9px 14px;
+	border: 1.5px solid color-mix(in srgb, var(--ico-ink) 34%, transparent); border-radius: 12px; background: var(--ico-card); color: var(--ico-ink); box-shadow: none; font: inherit; }
+.ico select { padding-right: 40px; -webkit-appearance: none; appearance: none; background: var(--ico-card) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='9'%3E%3Cpath d='M1 1l6 6 6-6' fill='none' stroke='%237d8f97' stroke-width='2'/%3E%3C/svg%3E") right 16px center no-repeat; }
+.ico select option { background: var(--lb-bg, #fff); color: var(--ico-ink); }
+.ico .ico-inline { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 16px; }
+.ico .ico-inline select { flex: 1 1 260px; width: auto; }
+.ico-more { margin-top: 18px; color: var(--ico-soft); }
+.ico-more summary { width: fit-content; font-weight: 600; }
+.ico-more p { max-width: 78ch; margin-top: 8px; }
+.ico .ico-switch { position: relative; display: inline-flex; align-items: center; gap: 10px; margin: 0; font-size: 1rem; font-weight: 600; cursor: pointer; }
+.ico .ico-switch input { position: absolute; inset: 0; z-index: 1; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.ico-switch i { position: relative; flex: none; width: 48px; height: 28px; border-radius: 14px; background: color-mix(in srgb, var(--ico-ink) 42%, transparent); transition: background .15s; }
+.ico-switch i::after { content: ""; position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%; background: #fff; transition: transform .15s; }
+.ico-switch input:checked + i { background: var(--ico-accent); }
+.ico-switch input:checked + i::after { transform: translateX(20px); background: var(--ico-on-accent); }
+.ico-sensors { margin-top: 12px; border-top: 1px solid var(--ico-line); }
+.ico-sensor { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 16px; border-bottom: 1px solid var(--ico-line); }
+.ico-sensor > .ico-switch { height: 56px; }
+.ico-sensor summary { display: flex; align-items: center; gap: 12px; min-height: 56px; list-style: none; }
+.ico-sensor summary::-webkit-details-marker { display: none; }
+.ico-sensor summary::after { content: ""; flex: none; width: 9px; height: 9px; margin: 0 6px 4px 0; border: solid var(--ico-soft); border-width: 0 2px 2px 0; transform: rotate(45deg); }
+.ico-sensor details[open] summary::after { margin-bottom: -4px; transform: rotate(225deg); }
+.ico-sensor strong { overflow-wrap: anywhere; }
+.ico-live { margin-left: auto; color: var(--ico-soft); font-variant-numeric: tabular-nums; }
+.ico-sensor details[open] { padding-bottom: 20px; }
+.ico-sensor:has(.ico-switch input:not(:checked)) strong { color: var(--ico-soft); font-weight: 400; }
+.ico-save { position: sticky; bottom: 0; z-index: 5; display: flex; justify-content: flex-end; margin-top: 16px; padding: 12px 0; }
+.ico-save .ico-btn { box-shadow: 0 4px 16px rgb(4 40 54 / .28); }
+
+@media (max-width: 640px) {
+	.ico-pool { min-height: 366px; border-radius: 20px; }
+	.ico-air { min-height: 96px; padding: 16px 20px 0; }
+	.ico-water { top: 176px; }
+	.ico-buoy { top: 104px; right: 16px; width: 140px; }
+	.ico-deep { padding: 104px 150px 24px 20px; }
+	.ico-card, .ico-notice { padding: 20px 16px; border-radius: 16px; }
+	.ico-bar form, .ico-bar .ico-btn, .ico-save .ico-btn { width: 100%; }
+}

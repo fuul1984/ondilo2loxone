@@ -296,7 +296,16 @@ for my $m (@$measures) {
     $msg =~ s/%POOL%/$cfg->{POOL_ID}/g;
     $msg =~ s/%POOL_NAME%/config::normalize_name($cfg->{POOL_NAME})/ge;
 
-    if (send_and_log("Sensor $type", $msg)) {
+    my $ok = send_and_log("Sensor $type", $msg);
+    # Why the replacement value was sent ('' = the reading itself). The status
+    # page shows this instead of working it out from the current settings,
+    # which may have been changed since this run.
+    my $raw = $values{$type};
+    $debug->{sent}[-1]{replaced} = $stale{$type}   ? 'stale'
+                                 : !defined $raw   ? 'missing'
+                                 : $value ne $raw  ? 'range'
+                                 :                   '';
+    if ($ok) {
         $telegrams++;
     } else {
         $errors++;

@@ -10,28 +10,10 @@ use miniservers;
 use udp;
 use logger;
 use websec;
+use layout;
 
 binmode STDOUT, ':encoding(UTF-8)';
 
-my $HAVE_LBWEB = eval { require LoxBerry::Web; require LoxBerry::System; 1 };
-
-sub page_header {
-    my ($title) = @_;
-    if ($HAVE_LBWEB) {
-        my $ok = eval { LoxBerry::Web::lbheader($title, "", ""); 1 };
-        return if $ok;
-    }
-    print "Content-type: text/html; charset=utf-8\n\n";
-    print "<!DOCTYPE html><html lang='de'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width, initial-scale=1'><title>$title</title></head><body style='font-family:sans-serif;margin:0;background:#f5f5f5'>";
-}
-sub page_footer {
-    if ($HAVE_LBWEB) {
-        my $ok = eval { LoxBerry::Web::lbfooter(); 1 };
-        return if $ok;
-    }
-    print "</body></html>";
-}
-sub html_escape { return websec::html_escape(@_); }
 sub trim { my ($s) = @_; $s //= ''; $s =~ s/^\s+|\s+$//g; return $s; }
 
 websec::init_cgi();
@@ -195,32 +177,23 @@ if (!@errors) {
     }
 }
 
-page_header("Ondilo2Loxone - Einstellungen gespeichert");
-print '<style>*{box-sizing:border-box}body{margin:0}.o2l-wrap2{max-width:900px;margin:0 auto;padding:12px 14px 24px;font-family:Arial,Helvetica,sans-serif}.o2l-wrap2 a{color:#00a99d}@media(max-width:600px){.o2l-wrap2 select{width:100%;max-width:none;margin-bottom:8px}.o2l-wrap2 button{width:100%}}</style>';
-print "<div class='o2l-wrap2'>";
+layout::start("Ondilo2Loxone - Einstellungen gespeichert", 'settings');
 
 if (@errors) {
-    print "<section style='background:#ffebee;border:1px solid #ef9a9a;border-radius:8px;padding:18px;margin-bottom:20px'><h2 style='margin-top:0'>Es gab Probleme</h2><ul>";
-    print "<li>" . html_escape($_) . "</li>" for @errors;
-    print "</ul></section>";
+    layout::notice('bad', 'Nicht alles wurde übernommen', "<ul>" . join('', map { "<li>" . layout::text($_) . "</li>" } @errors) . "</ul>");
 } else {
-    print "<section style='background:#e8f5e9;border:1px solid #a5d6a7;border-radius:8px;padding:18px;margin-bottom:20px'><h2 style='margin-top:0'>Gespeichert</h2>";
-    print "<p>Die Einstellungen wurden gespeichert." . ($login_attempted && $login_ok ? " Die Ondilo-Anmeldung war erfolgreich." : "") . "</p></section>";
+    layout::notice('good', 'Gespeichert', "<p>Die Einstellungen sind übernommen." . ($login_attempted && $login_ok ? " Die Anmeldung bei Ondilo war erfolgreich." : "") . "</p>");
 }
 
 if (@pools > 1) {
-    print "<section style='background:#fff;border:1px solid #dfe4e8;border-radius:8px;padding:18px;margin-bottom:20px'>";
-    print "<h2 style='margin-top:0'>Pool/Spa auswaehlen</h2>";
-    print "<form method='post' action='select_pool.cgi'>";
-    print "<select name='pool_id' style='padding:8px;min-width:260px'>";
+    print "<section class='ico-card'><h2>Pool oder Spa auswählen</h2><form class='ico-inline' method='post' action='select_pool.cgi'>";
+    print "<label class='ico-sr' for='pool_id'>Pool oder Spa</label><select data-role='none' id='pool_id' name='pool_id'>";
     for my $p (@pools) {
-        my $sel = (defined $cfg->{POOL_ID} && "$cfg->{POOL_ID}" eq "$p->{id}") ? 'selected' : '';
-        print "<option value='" . html_escape($p->{id}) . "' $sel>" . html_escape($p->{name} // "Pool $p->{id}") . "</option>";
+        my $sel = (defined $cfg->{POOL_ID} && "$cfg->{POOL_ID}" eq "$p->{id}") ? ' selected' : '';
+        print "<option value='" . layout::text($p->{id}) . "'$sel>" . layout::text($p->{name} // "Pool $p->{id}") . "</option>";
     }
-    print "</select> <button type='submit' style='padding:9px 16px;border:0;border-radius:6px;background:#00a99d;color:#fff!important;-webkit-text-fill-color:#fff!important;text-shadow:none!important;font-weight:700'>Uebernehmen</button>";
-    print "</form></section>";
+    print "</select><button class='ico-btn ico-main' data-role='none' type='submit'>Auswählen</button></form></section>";
 }
 
-print "<p><a href='settings.cgi'>Zurueck zu den Einstellungen</a> &middot; <a href='index.cgi'>Zur Startseite</a></p>";
-print "</div>";
-page_footer();
+print "<p class='ico-links'><a class='ico-btn' href='settings.cgi'>Zurück zu den Einstellungen</a><a class='ico-btn' href='index.cgi'>Zur Startseite</a></p>";
+layout::finish();

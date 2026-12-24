@@ -6,6 +6,7 @@ use CGI;
 use Fcntl qw(:flock O_WRONLY O_CREAT O_EXCL);
 use File::Path qw(make_path);
 use websec;
+use layout;
 
 binmode STDOUT, ':encoding(UTF-8)';
 
@@ -99,22 +100,11 @@ if ($started) {
     # parent: do not wait - page renders immediately.
 }
 
-print $cgi->header(-type => 'text/html', -charset => 'utf-8');
-print "<!DOCTYPE html><html lang='de'><head><meta charset='utf-8'>";
-print "<meta name='viewport' content='width=device-width, initial-scale=1'>";
-print "<meta http-equiv='refresh' content='4;url=index.cgi'>";
-print "<title>Ondilo2Loxone - Synchronisation</title></head>";
-print "<body style='font-family:Arial,Helvetica,sans-serif;margin:16px;background:#f5f5f5'>";
-print "<div style='max-width:700px;margin:0 auto'>";
+layout::start("Ondilo2Loxone - Synchronisation", '', "<meta http-equiv='refresh' content='4;url=index.cgi'>");
 if ($started) {
-    print "<section style='background:#e3f2fd;border:1px solid #90caf9;border-radius:8px;padding:16px;margin-bottom:16px'>";
-    print "<h2 style='margin-top:0'>Synchronisation gestartet</h2>";
-    print "<p>Die Abfrage laeuft im Hintergrund. Diese Seite leitet in wenigen Sekunden automatisch zur Startseite weiter, dort erscheint das Ergebnis.</p>";
+    layout::notice('', 'Synchronisation gestartet', "<p>Die Abfrage läuft im Hintergrund. In wenigen Sekunden erscheint das Ergebnis auf der Startseite.</p>");
 } else {
-    print "<section style='background:#fff8e1;border:1px solid #ffe082;border-radius:8px;padding:16px;margin-bottom:16px'>";
-    print "<h2 style='margin-top:0'>Keine neue Synchronisation gestartet</h2>";
-    print "<p>" . websec::html_escape($message) . "</p>";
+    layout::notice('warn', 'Keine neue Synchronisation gestartet', "<p>" . layout::text($message) . "</p>");
 }
-print "</section>";
-print "<p><a href='index.cgi' style='display:inline-block;padding:10px 16px;border-radius:6px;background:#00a99d;color:#fff!important;-webkit-text-fill-color:#fff!important;text-shadow:none!important;text-decoration:none!important;font-weight:700'>Jetzt zur Startseite</a></p>";
-print "</div></body></html>";
+print "<p class='ico-links'><a class='ico-btn' href='index.cgi'>Jetzt zur Startseite</a></p>";
+layout::finish();

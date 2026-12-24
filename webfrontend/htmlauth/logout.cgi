@@ -6,6 +6,7 @@ use CGI;
 use config;
 use auth_store;
 use websec;
+use layout;
 
 binmode STDOUT, ':encoding(UTF-8)';
 
@@ -27,21 +28,11 @@ if ($ok) {
     eval { config::write_config($cfg); };
 }
 
-print $cgi->header(-type => 'text/html', -charset => 'utf-8');
-print "<!DOCTYPE html><html lang='de'><head><meta charset='utf-8'>";
-print "<meta name='viewport' content='width=device-width, initial-scale=1'>";
-print "<title>Ondilo2Loxone - Abgemeldet</title></head>";
-print "<body style='font-family:Arial,Helvetica,sans-serif;margin:16px;background:#f5f5f5'>";
-print "<div style='max-width:700px;margin:0 auto'>";
+layout::start("Ondilo2Loxone - Abmelden", '');
 if ($ok) {
-    print "<section style='background:#e8f5e9;border:1px solid #a5d6a7;border-radius:8px;padding:16px;margin-bottom:16px'>";
-    print "<h2 style='margin-top:0'>Abgemeldet</h2>";
-    print "<p>Zugangs-Token, gespeichertes Passwort und lokaler Schl&uuml;ssel wurden gel&ouml;scht. Das Plugin sendet keine Messwerte mehr, bis du dich in den Einstellungen erneut anmeldest.</p>";
-    print "</section>";
+    layout::notice('good', 'Abgemeldet', "<p>Zugangs-Token, gespeichertes Passwort und lokaler Schlüssel sind gelöscht. Das Plugin sendet keine Messwerte mehr, bis du dich in den Einstellungen wieder anmeldest.</p>");
 } else {
-    print "<section style='background:#ffebee;border:1px solid #ef9a9a;border-radius:8px;padding:16px;margin-bottom:16px'>";
-    print "<h2 style='margin-top:0'>Abmelden fehlgeschlagen</h2>";
-    print "<p>" . websec::html_escape($err) . "</p></section>";
+    layout::notice('bad', 'Abmelden fehlgeschlagen', "<p>" . layout::text($err) . "</p>");
 }
-print "<p><a href='settings.cgi'>Zu den Einstellungen</a> &middot; <a href='index.cgi'>Zur Startseite</a></p>";
-print "</div></body></html>";
+print "<p class='ico-links'><a class='ico-btn' href='settings.cgi'>Zu den Einstellungen</a><a class='ico-btn' href='index.cgi'>Zur Startseite</a></p>";
+layout::finish();
