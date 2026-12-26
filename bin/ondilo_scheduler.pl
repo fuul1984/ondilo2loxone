@@ -181,7 +181,10 @@ if (($cfg->{HEARTBEAT_ENABLED} // 'true') eq 'true') {
 # ---------------------------------------------------------------------------
 # Sensor polling (only every INTERVAL minutes)
 # ---------------------------------------------------------------------------
+# The tolerance must not go below the two minutes that save.cgi enforces, or
+# more than 30 requests per hour (Ondilo's limit) would be possible.
 my $poll_interval = ($cfg->{INTERVAL} || 15) * 60 - $CRON_JITTER;
+$poll_interval = 120 if $poll_interval < 120;
 my $last_poll = $old_status->{LAST_POLL_EPOCH} || 0;
 
 if ($now - $last_poll < $poll_interval) {
