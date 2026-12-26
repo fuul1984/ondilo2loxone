@@ -275,21 +275,34 @@ for my $m (@$measures) {
     $stale{ $m->{data_type} }  = config::is_stale($cfg, $m->{value_time}, $now);
 }
 
+# Ondilo leaves out sensors without a current reading; the list is even empty
+# if the ICO has not measured for a while (e.g. in winter). Types it has
+# delivered for this pool before count as missing and get their replacement
+# value, otherwise Loxone would keep the last reading forever.
+my ($seen_pool, $seen_types) = split(/:/, $old_status->{SEEN_TYPES} // '', 2);
+my %seen;
+if (($seen_pool // '') eq $cfg->{POOL_ID}) {
+    $seen{$_} = 1 for grep { config::valid_type($_) } split(/,/, $seen_types // '');
+}
+my @types = map { $_->{data_type} } @$measures;
+delete @seen{@types};
+my @missing = grep { ($cfg->{"SENSOR_${_}_ENABLED"} // 'false') eq 'true' } sort keys %seen;
+logger::warning('Kein Messwert von Ondilo, Ersatzwert wird gesendet: ' . join(', ', @missing)) if @missing;
+
 my @errmsgs;
 my $skipped = 0;
-for my $m (@$measures) {
-    my $type = $m->{data_type};
+for my $type (@types, @missing) {
     if (($cfg->{"SENSOR_${type}_ENABLED"} // 'false') ne 'true') {
         $skipped++;
         next;
     }
-    next unless exists $values{$type};
 
     my $tmpl  = $cfg->{"SENSOR_${type}_MESSAGE"} // config::default_sensor_message($type);
     # A stale reading (older than STALE_MINUTES) is sent as the sensor's
     # replacement value just like an implausible one - Ondilo itself only
     # refreshes roughly hourly, so this only fires if the ICO has actually
-    # stopped reporting.
+    # stopped reporting. The same goes for missing readings and those Ondilo
+    # marks as invalid: they have no entry in %values.
     my $value = $stale{$type} ? config::invalid_value($cfg, $type) : config::plausible_value($cfg, $type, $values{$type});
     (my $msg = $tmpl) =~ s/%VALUE%/$value/g;
     $msg =~ s/%TYPE%/$type/g;
@@ -309,6 +322,8 @@ my $duration = time() - $start_time;
 my $status_text = $errors ? 'ERROR' : 'OK';
 my $message = @errmsgs
     ? join('; ', @errmsgs)
+    : !@$measures
+    ? "Ondilo liefert derzeit keine Messwerte, $telegrams Telegramme mit Ersatzwert"
     : "Synchronisation erfolgreich: " . scalar(@$measures) . " Werte erhalten, $telegrams Telegramme, ${duration}s";
 
 logger::info($message);
@@ -329,6 +344,7 @@ write_status(
     ERRORS              => $errors,
     DURATION            => $duration,
     RECEIVED_COUNT      => scalar(@$measures),
+    SEEN_TYPES          => "$cfg->{POOL_ID}:" . join(',', sort(@types, keys %seen)),
 );
 
 exit 0;
