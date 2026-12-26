@@ -150,6 +150,11 @@ sub send_and_log {
     return $ok;
 }
 
+# cron starts this script once a minute, but not on the exact second: two runs
+# can be only 59 s apart. Without this tolerance, a heartbeat or poll that is
+# due in this minute would be put off to the next one.
+my $CRON_JITTER = 10;
+
 # ---------------------------------------------------------------------------
 # Heartbeat - runs every minute, independent of the Ondilo data interval.
 # Deliberately NOT logged at INFO level and NOT included in the "Letzte
@@ -159,7 +164,7 @@ sub send_and_log {
 if (($cfg->{HEARTBEAT_ENABLED} // 'true') eq 'true') {
     my $interval = $cfg->{HEARTBEAT_INTERVAL} || 60;
     my $last_hb  = $old_status->{LAST_HEARTBEAT_EPOCH} || 0;
-    if ($now - $last_hb >= $interval) {
+    if ($now - $last_hb >= $interval - $CRON_JITTER) {
         # ONDILO_CONNECTED reflects the outcome of the last actual poll
         # (below, every INTERVAL minutes) - not a fresh API call on every
         # heartbeat tick, since Ondilo's Customer API is rate-limited
@@ -176,7 +181,10 @@ if (($cfg->{HEARTBEAT_ENABLED} // 'true') eq 'true') {
 # ---------------------------------------------------------------------------
 # Sensor polling (only every INTERVAL minutes)
 # ---------------------------------------------------------------------------
-my $poll_interval = ($cfg->{INTERVAL} || 15) * 60;
+# The tolerance must not go below the two minutes that save.cgi enforces, or
+# more than 30 requests per hour (Ondilo's limit) would be possible.
+my $poll_interval = ($cfg->{INTERVAL} || 15) * 60 - $CRON_JITTER;
+$poll_interval = 120 if $poll_interval < 120;
 my $last_poll = $old_status->{LAST_POLL_EPOCH} || 0;
 
 if ($now - $last_poll < $poll_interval) {
